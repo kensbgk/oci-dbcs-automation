@@ -1,0 +1,6 @@
+*.log
+*.tfstate*
+.terraform/
+secrets.env
+.db_system_ocid
+provisioning_output.json
