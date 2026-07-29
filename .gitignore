@@ -3,7 +3,6 @@
 # Terraform state (can contain secrets) and provider plugins
 *.tfstate*
 .terraform/
-.terraform.lock.hcl
 # Terraform variable files WITH REAL VALUES — never commit these.
 # Keep the *.example template committable via the negation (!) line.
 *.tfvars
@@ -12,3 +11,14 @@
 secrets.env
 .db_system_ocid
 provisioning_output.json
+# Terraform plan output files (may contain sensitive values)
+*.tfplan
+tfplan.bin
+# Terraform crash logs
+crash.log
+crash.*.log
+# Backup files from editing
+*.bak
+*.bak_*
+*.orig
+*~
