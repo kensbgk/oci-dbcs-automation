@@ -1,0 +1,127 @@
+ZDM job 8 — the successful run. Sanitized: OCIDs, namespace, bucket, ADB
+global name, and API key fingerprint replaced with placeholders. Trimmed for length.
+=====================================================================
+
+======================JOB_EXECUTION_DETAILS_START======================
+Scheduled job command: "zdmcli migrate database -rsp <path>/labatp_migration.rsp -sourcesid ORCLCDB"
+Job execution start time: 2026-07-24 18:20:50
+Job execution end time:   2026-07-24 19:15:41
+Current status: SUCCEEDED
+=======================JOB_EXECUTION_DETAILS_END=======================
+
+: source node access not provided, manual upload of dumps required after phase ZDM_DATAPUMP_EXPORT_SRC...
+: Oracle ZDM (Zero Downtime Migration) Version "26.1.0"
+: Build date: Apr 11 2026 17:13:53 UTC
+
+: Executing phase ZDM_DISCOVER_SRC
+: Execution of phase ZDM_DISCOVER_SRC completed
+
+: Executing phase ZDM_VALIDATE_TGT
+: Fetching details of Autonomous Database "<adb-ocid>"
+: Lifecycle state of OCI database : "Available"
+: Type of OCI database : Autonomous Database
+: ECPU count 1, equivalence to OCPU 0.5.
+: Downloading credentials wallet for Autonomous Database "<adb-ocid>"
+: Connection string of Autonomous Database "<adb-ocid>": "<db>_high"
+: Database major version : 23
+: Execution of phase ZDM_VALIDATE_TGT completed
+
+: Executing phase ZDM_VALIDATE_SRC
+: Verifying configuration and status of source database "ORCLPDB1"
+: source database host localhost service ORCLPDB1
+: Source PDB name : ORCLPDB1
+: Database major version : 21
+: Validating database time zone compatibility...
+: Database objects which will be migrated : [APPUSER]
+: Execution of phase ZDM_VALIDATE_SRC completed
+
+: Executing phase ZDM_SETUP_SRC
+: Execution of phase ZDM_SETUP_SRC completed
+
+: Executing phase ZDM_PRE_MIGRATION_ADVISOR
+: Running CPAT (Cloud Premigration Advisor Tool) on the source node ...
+: Premigration advisor output:
+    CPAT-1018: Informational: The amount of memory available to CPAT is 2992 MB.
+      Oracle recommends running CPAT using a 64-bit JVM on a system with at least 8 GB.
+    CPAT-1004: SQL error while initializing premigration application.
+      Unable to start the Universal Connection Pool: ... IO Error: Got minus one from a read call
+: Execution of phase ZDM_PRE_MIGRATION_ADVISOR completed
+   ^^ NOTE: advisor FAILED but ZDM treated it as non-fatal and continued.
+
+: Executing phase ZDM_VALIDATE_DATAPUMP_SETTINGS_SRC
+: validating Oracle Data Pump dump directory /opt/oracle/admin/ORCLCDB/dpdump/<pdb-guid> ...
+: validating data transfer medium OSS ...
+: Execution of phase ZDM_VALIDATE_DATAPUMP_SETTINGS_SRC completed
+
+: Executing phase ZDM_DATAPUMP_ESTIMATE_SRC
+: applying Data Pump dump compression ALL algorithm MEDIUM
+: applying Data Pump dump encryption ALL algorithm AES128
+: Oracle Data Pump Export parallelism set to 8 ...
+: Total estimation using BLOCKS method: 64 KB
+: Execution of phase ZDM_DATAPUMP_ESTIMATE_SRC completed
+
+: Executing phase ZDM_DATAPUMP_EXPORT_SRC
+    DBMS_DATAPUMP.OPEN('EXPORT', 'SCHEMA', NULL, 'ZDM_8_DP_EXPORT_<n>', 'COMPATIBLE')
+    DBMS_DATAPUMP.METADATA_FILTER(h1, 'SCHEMA_LIST', TO_CLOB(q'|'APPUSER'|'));
+    DBMS_DATAPUMP.METADATA_FILTER(h1, 'EXCLUDE_PATH_EXPR', ... 'STATISTICS','CLUSTER','DB_LINK','INDEXTYPE');
+    DBMS_DATAPUMP.SET_PARAMETER(h1, 'COMPRESSION', 'ALL');
+    DBMS_DATAPUMP.SET_PARAMETER(h1, 'ENCRYPTION', 'ALL');
+    DBMS_DATAPUMP.SET_PARAMETER(h1, 'ENCRYPTION_ALGORITHM', 'AES128');
+    DBMS_DATAPUMP.SET_PARAMETER(h1, 'FLASHBACK_TIME', ...);
+    DBMS_DATAPUMP.SET_PARALLEL(h1,8);
+: Oracle Data Pump job "ZDM_8_DP_EXPORT_<n>" for database "ORCLPDB1" completed.
+: Execution of phase ZDM_DATAPUMP_EXPORT_SRC completed
+
+--- PAUSE FOR MANUAL DUMP UPLOAD (no SSH access to the containerised source) ---
+: Job paused after phase ZDM_DATAPUMP_EXPORT_SRC for manual transfer of dumps
+: Upload dumps ZDM_8_DP_EXPORT_<n>_dmp_*.dmp from source database server node path <dpdump-path>
+: Oracle recommends OCI Command Line Interface (CLI) for efficient upload of dumps
+: If OCI CLI is not available, then the upload helper <zdm_home>/rhp/zdm/zdm_upload_helper.sh can be used.
+: Resume the job after uploading the dumps to the object storage bucket <bucket-name>
+: Job execution paused after phase "ZDM_DATAPUMP_EXPORT_SRC".
+
+####################################################################
+--- FIRST RESUME (23:58) — fails on ORA-39151 ---
+: Skipping phase ZDM_DISCOVER_SRC on resume
+: Skipping phase ZDM_VALIDATE_SRC on resume
+: Skipping phase ZDM_SETUP_SRC on resume
+: Skipping phase ZDM_PRE_MIGRATION_ADVISOR on resume
+: Skipping phase ZDM_VALIDATE_DATAPUMP_SETTINGS_SRC on resume
+: Skipping phase ZDM_VALIDATE_DATAPUMP_SETTINGS_TGT on resume
+: Skipping phase ZDM_PREPARE_DATAPUMP_SRC on resume
+: Skipping phase ZDM_DATAPUMP_ESTIMATE_SRC on resume
+: Skipping phase ZDM_PREPARE_DATAPUMP_TGT on resume
+: Skipping phase ZDM_DATAPUMP_EXPORT_SRC on resume
+   ^^ resume re-runs only what is outstanding; the export is not repeated
+
+: Executing phase ZDM_DATAPUMP_IMPORT_TGT
+: Oracle Cloud Storage bucket <bucket-name> contains 8 dumps...
+: Oracle Data Pump Import parallelism set to 1 ...
+   ^^ forced to 1: ZDM read the ADB's ECPU count, overriding the export's parallel 8
+    DBMS_DATAPUMP.ADD_FILE(h1, 'https://objectstorage.<region>.oraclecloud.com/p/*****/n/<ns>/b/<bucket>/o/..._dmp_1_01.dmp',
+                           NULL, NULL, DBMS_DATAPUMP.KU$_FILE_TYPE_URIDUMP_FILE, NULL);
+    ... (8 dump files, read directly from Object Storage via pre-authenticated URLs)
+    DBMS_DATAPUMP.METADATA_TRANSFORM(h1, 'LOB_STORAGE', 'SECUREFILE');
+    DBMS_DATAPUMP.METADATA_TRANSFORM(h1, 'OMIT_ENCRYPTION_CLAUSE', 1);
+    DBMS_DATAPUMP.METADATA_TRANSFORM(h1, 'XMLTYPE_STORAGE_CLAUSE', 'BINARY XML');
+   ^^ the three ADB-compatibility transforms ZDM applies automatically
+    DBMS_DATAPUMP.SET_PARALLEL(h1,1);
+
+: Oracle Data Pump job ZDM_8_DP_IMPORT_<n> completed with 1 non-ignorable errors
+: Oracle ZDM OFFLINE LOGICAL migration failed
+: Failed at phase: ZDM_DATAPUMP_IMPORT_TGT
+Non-ignorable errors found in Oracle Data Pump job log are
+ORA-39151: Table "APPUSER"."CUSTOMERS" exists. All dependent metadata and data will be
+           skipped due to table_exists_action of skip
+
+####################################################################
+--- SECOND RESUME (00:14), after clearing the pre-existing target objects ---
+: Executing phase ZDM_DATAPUMP_IMPORT_TGT
+: Oracle Data Pump job "ZDM_8_DP_IMPORT_<n>" ... completed.
+: Execution of phase ZDM_DATAPUMP_IMPORT_TGT completed
+: Executing phase ZDM_POST_DATAPUMP_SRC     -> completed
+: Executing phase ZDM_POST_DATAPUMP_TGT     -> completed
+: Executing phase ZDM_REFRESH_MVIEW_TGT     -> completed
+: Executing phase ZDM_POST_ACTIONS          -> completed
+: Executing phase ZDM_CLEANUP_SRC           -> completed
+: Oracle ZDM OFFLINE LOGICAL migration completed

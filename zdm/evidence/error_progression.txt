@@ -1,0 +1,47 @@
+Eight jobs, 23-24 July 2026. Verbatim errormsg.json content, sanitized.
+Analysis: ../notes/troubleshooting.md
+=====================================================================
+
+--- JOB 1 : CLI invocation ---
+{
+  "errorMsg" : "PRGZ-1204  : sourcedb or sourcesid option is missing for running logical migration",
+  "cause" : " An attempt to migrate a database was rejected because sourcedb or sourcesid option was not specified.",
+  "action" : " Specify the required information and resubmit the job."
+}
+
+--- JOB 3 : source connectivity (three chained errors; the LAST one names the cause) ---
+{
+  "errorMsg" : "PRGZ-1141  : failed to verify configuration and status of Oracle database \"localhost:1522/ORCLPDB1\""
+},
+{
+  "errorMsg" : "PRGD-1059  : query to retrieve NLS database parameters failed"
+},
+{
+  "errorMsg" : "PRGD-1002  : SELECT statement \"SELECT * FROM GLOBAL_NAME\" execution as user \"SYSTEM\" failed
+     for database with JDBC URL \"jdbc:oracle:thin:@(description=(address=(protocol=tcp)(port=1522)
+     (host=localhost))(connect_data=(service_name=ORCLPDB1)))\""
+}
+
+--- JOB 4 : same connectivity failure, wrapper only ---
+{
+  "errorMsg" : "PRGZ-1141  : failed to verify configuration and status of Oracle database \"localhost:1522/ORCLPDB1\""
+}
+
+--- JOB 5 : Data Pump directory semantics in a PDB ---
+{
+  "errorMsg" : "PRGZ-3799  : The specified directory path \"/opt/oracle/admin/ORCLCDB/dpdump\" in the
+     parameter \"DATAPUMPSETTINGS_EXPORTDIRECTORYOBJECT_PATH\" does not match with the path
+     \"/opt/oracle/admin/ORCLCDB/dpdump/<pdb-guid>\" that the database directory object
+     \"DATA_PUMP_DIR\" points to.",
+  "cause" : "  The specified directory path does not match with the database directory object path.",
+  "action" : " Update the directory path and retry."
+}
+   ^^ In a PDB, DATA_PUMP_DIR resolves to a GUID-named SUBDIRECTORY. Same trap as expdp from a PDB.
+
+--- JOB 6 : connectivity again ---
+   (identical to job 3: PRGZ-1141 + PRGD-1059 + PRGD-1002)
+
+--- JOB 7 : reached CPAT and Data Pump estimate; no terminal error file ---
+
+--- JOB 8 : ORA-39151 at import, cleared on resume --> SUCCEEDED ---
+   See job8_phases.txt

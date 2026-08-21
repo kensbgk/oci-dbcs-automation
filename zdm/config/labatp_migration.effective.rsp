@@ -1,0 +1,98 @@
+#-----------------------------------------------------------------------------#
+# ZDM 26.1 — effective (non-default) settings for OFFLINE_LOGICAL migration
+# 21c PDB (Docker) --> OCI Autonomous Database, via Object Storage
+#
+# Extracted from ZDM's ~154 KB generated template, which is >95% comments.
+# Only properties actually SET are shown. Generate your own template with:
+#   $ZDM_HOME/rhp/zdm/... (see ZDM docs) or copy from
+#   $ZDM_HOME/rhp/zdm/admin/*.rsp
+#
+# SANITIZED — replace every <placeholder>. Never commit real OCIDs or fingerprints.
+#
+# Invocation (note: -sourcesid is the CDB SID, NOT the PDB name):
+#   zdmcli migrate database -rsp labatp_migration.rsp -sourcesid ORCLCDB
+#
+# *** Parsing is FIRST-OCCURRENCE-WINS. A property appended below an earlier
+# *** occurrence is SILENTLY IGNORED. De-duplicate before every run.
+#-----------------------------------------------------------------------------#
+
+# --- Method and transport ---
+MIGRATION_METHOD=OFFLINE_LOGICAL
+DATA_TRANSFER_MEDIUM=OSS
+
+# --- Target: Autonomous Database (ADMIN is the highest user available in ADB) ---
+TARGETDATABASE_ADMINUSERNAME=ADMIN
+TARGETDATABASE_OCID=<adb-ocid>
+
+# --- Source: connect to the PDB SERVICE, not the CDB ---
+SOURCEDATABASE_ADMINUSERNAME=SYSTEM
+SOURCEDATABASE_CONNECTIONDETAILS_HOST=localhost
+SOURCEDATABASE_CONNECTIONDETAILS_PORT=1522
+SOURCEDATABASE_CONNECTIONDETAILS_SERVICENAME=ORCLPDB1
+SOURCEDATABASE_ENVIRONMENT_NAME=ORACLE
+SOURCEDATABASE_ENVIRONMENT_DBTYPE=ORACLE
+
+# --- Scope: single schema ---
+INCLUDEOBJECTS-1=owner:APPUSER
+
+# --- Data Pump ---
+DATAPUMPSETTINGS_JOBMODE=SCHEMA
+DATAPUMPSETTINGS_METADATAFIRST=FALSE
+DATAPUMPSETTINGS_METADATAONLY=FALSE
+DATAPUMPSETTINGS_CREATEAUTHTOKEN=TRUE
+DATAPUMPSETTINGS_USEAUTHTOKEN=FALSE
+DATAPUMPSETTINGS_OMITENCRYPTIONCLAUSE=TRUE    # ADB rejects per-object encryption clauses
+DATAPUMPSETTINGS_SECUREFILELOB=TRUE           # ADB rejects basic LOBs
+DATAPUMPSETTINGS_SKIPDEFAULTTRANSFORM=FALSE
+DATAPUMPSETTINGS_RETAINDUMPS=FALSE
+DATAPUMPSETTINGS_DATAPUMPPARAMETERS_NOCLUSTER=FALSE
+DATAPUMPSETTINGS_DATAPUMPPARAMETERS_ESTIMATEBYSTATISTICS=FALSE
+DATAPUMPSETTINGS_DATAPUMPPARAMETERS_RETAININDEX=FALSE
+DATAPUMPSETTINGS_DATAPUMPPARAMETERS_DISABLESTATSGATHERING=FALSE
+
+# *** CRITICAL: in a PDB, DATA_PUMP_DIR resolves to a GUID-named SUBDIRECTORY of the
+# *** CDB dpdump path. A mismatch here yields PRGZ-3799. Find the real value with:
+# ***   ALTER SESSION SET CONTAINER = <pdb>;
+# ***   SELECT directory_path FROM dba_directories WHERE directory_name='DATA_PUMP_DIR';
+DATAPUMPSETTINGS_EXPORTDIRECTORYOBJECT_NAME=DATA_PUMP_DIR
+DATAPUMPSETTINGS_EXPORTDIRECTORYOBJECT_PATH=/opt/oracle/admin/ORCLCDB/dpdump/<pdb-guid>
+
+# --- Object Storage staging bucket ---
+DATAPUMPSETTINGS_DATABUCKET_NAMESPACENAME=<object-storage-namespace>
+DATAPUMPSETTINGS_DATABUCKET_BUCKETNAME=<bucket-name>
+
+# --- Tablespace handling: ADB serverless remaps everything to DATA ---
+TABLESPACEDETAILS_REMAPTARGET=DATA
+TABLESPACEDETAILS_USEBIGFILE=FALSE
+TABLESPACEDETAILS_EXTENDSIZEMB=512
+
+# --- Dump transfer ---
+# Source is a Docker container with no SSH access, so ZDM cannot upload for us.
+# It pauses after ZDM_DATAPUMP_EXPORT_SRC and emits zdm_upload_helper.sh; upload
+# the dumps to the bucket manually, then resume the job.
+DUMPTRANSFERDETAILS_PARALLELCOUNT=3
+DUMPTRANSFERDETAILS_RETRYCOUNT=3
+DUMPTRANSFERDETAILS_RSYNCAVAILABLE=FALSE
+DUMPTRANSFERDETAILS_SOURCE_USEOCICLI=FALSE
+DUMPTRANSFERDETAILS_SOURCE_NOSSHUPLOADMETHOD=NONE
+DUMPTRANSFERDETAILS_TARGET_USEOCICLI=FALSE
+DUMPTRANSFERDETAILS_TARGET_NOSSHUPLOADMETHOD=NONE
+
+# --- OCI API authentication (ZDM calls OCI REST APIs) ---
+OCIAUTHENTICATIONDETAILS_REGIONID=<region-id>
+OCIAUTHENTICATIONDETAILS_USERPRINCIPAL_TENANTID=<tenancy-ocid>
+OCIAUTHENTICATIONDETAILS_USERPRINCIPAL_USERID=<user-ocid>
+OCIAUTHENTICATIONDETAILS_USERPRINCIPAL_FINGERPRINT=<api-key-fingerprint>
+OCIAUTHENTICATIONDETAILS_USERPRINCIPAL_PRIVATEKEYFILE=<path-to-oci_api_key.pem>
+
+# --- Premigration advisor ---
+RUNCPATREMOTELY=TRUE          # run CPAT from the ZDM host, not the source node
+COPYCPATREPORTTOZDMHOST=FALSE # ignored when RUNCPATREMOTELY=TRUE
+FORCECPATENUSLOCALE=FALSE
+GENFIXUP=NO
+RUNFIXUPS=FALSE
+PROFILE=NONE
+
+# --- Not used in OFFLINE_LOGICAL (GoldenGate is for ONLINE_LOGICAL only) ---
+# GOLDENGATEHUB_* / GOLDENGATESETTINGS_* left at defaults
+# RMANSETTINGS_* apply to OFFLINE_XTTS only
