@@ -22,3 +22,6 @@ crash.*.log
 *.bak_*
 *.orig
 *~
+
+# Terraform saved plans — *.tfplan misses names like tfplan21c, tfplan02
+*tfplan*
