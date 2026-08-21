@@ -25,3 +25,4 @@ crash.*.log
 
 # Terraform saved plans — *.tfplan misses names like tfplan21c, tfplan02
 *tfplan*
+provisioning_state.json
