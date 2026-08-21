@@ -1,0 +1,37 @@
+# upgrade26.cfg — runs on the TARGET (OCI Base Database Service host)
+# java -jar autoupgrade.jar -config upgrade26.cfg -mode deploy
+#
+# SANITIZED: replace <> placeholders with your values. Never commit real ones.
+
+global.global_log_dir=/home/oracle/autoupgrade/upgrade26
+global.keystore=/home/oracle/autoupgrade/keystore
+
+# /tmp is the documented placeholder when the source is remote — AutoUpgrade
+# never reads from it; the database link locates the source.
+upg1.source_home=/tmp
+
+# NOTE: 26ai's on-disk home is 23.x, NOT 26.x. Verify with: echo $ORACLE_HOME
+upg1.target_home=/u01/app/oracle/product/23.0.0.0/dbhome_1
+
+upg1.sid=<SOURCE_SID>
+upg1.target_cdb=<TARGET_CDB_NAME>
+
+# Skips target-availability checks that cannot be performed remotely
+upg1.target_is_remote=yes
+
+# <link name> <refresh interval IN SECONDS>. 1800 = 30 minutes.
+upg1.source_dblink.<SOURCE_SID>=CLONEPDB 1800
+
+# Rename on arrival: avoids service-name collision with the source
+upg1.target_pdb_name.<SOURCE_SID>=PDB1
+
+# Far-future start parks the job so cutover is operator-controlled via 'proceed'
+upg1.start_time=19/01/2038 03:14:07
+
+upg1.parallel_pdb_creation_clause.<SOURCE_SID>=2
+
+# REQUIRED on OMF/ASM targets. Omitting it yields:
+#   "Unplug-Relocate requires the target_pdb_copy_option parameter."
+upg1.target_pdb_copy_option.<SOURCE_SID>=file_name_convert=NONE
+
+upg1.drop_dblink=yes

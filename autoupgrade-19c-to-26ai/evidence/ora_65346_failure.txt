@@ -1,0 +1,25 @@
+The first deploy attempt. Sanitized.
+====================================
+
+--- What autoupgrade_err.log showed (generic wrapper, not the cause) ---
+
+ERROR Dispatcher failed: [Unexpected exception error]
+oracle.upgrade.autoupgrade.utils.errors.UPG4016: [Unexpected exception error]
+        at oracle.upgrade.autoupgrade.clonepdb.CloneOrchestrator.waitUntilClonesDone(CloneOrchestrator.java:182)
+        at oracle.upgrade.autoupgrade.clonepdb.CloneOrchestrator.executeStage(CloneOrchestrator.java:80)
+        at oracle.upgrade.autoupgrade.dispatcher.facade.subsystems.ExecuteClonePDB.executeStage(ExecuteClonePDB.java:86)
+        ...
+
+ERROR [92] Error running dispatcher for job 100
+Cause: There was an error during the database clone operation
+
+--- The actual cause, only in clonepdb/copydb_orclcdb.log ---
+
+.../100/clonepdb/copydb_orclcdb.log:73:
+ERROR [108] Database error: [ORA-65346: The PDB version is lower and
+components (APS, XOQ) are missing in CDB.] - AbstractNonCDBToPDB.execScript#236
+
+--- Lesson ---
+UPG-4016 is a wrapper. The stack trace names the orchestrator, not the problem.
+The stage-specific log under <job>/clonepdb/ is where the ORA- error lives.
+Fix: sql/remove_olap.sql on the SOURCE. See notes/troubleshooting.md.

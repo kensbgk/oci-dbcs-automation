@@ -1,0 +1,14 @@
+# fixups26.cfg — runs on the SOURCE (inside the 19c Docker container)
+# $ORACLE_HOME/jdk/bin/java -jar autoupgrade.jar -config fixups26.cfg -mode analyze
+# ...then -mode fixups
+#
+# Deliberately has NO target_cdb: this config only drives source-side prechecks
+# and fixups. Consequence: CDB_ONLY_SUPPORT fires at analyze. That is expected
+# and ignorable — see notes/troubleshooting.md. PREFIXUPS SUCCESS is the pass condition.
+
+global.global_log_dir=/home/oracle/autoupgrade/fixups26
+
+upg1.source_home=/opt/oracle/product/19c/dbhome_1
+upg1.sid=<SOURCE_SID>
+upg1.target_version=26
+upg1.target_is_remote=yes

@@ -1,0 +1,85 @@
+Actual AutoUpgrade job 100 output. Sanitized: hostnames and OCIDs removed.
+=========================================================================
+
+$ java -jar autoupgrade.jar -config upgrade26.cfg -mode deploy
+
+AutoUpgrade 26.4.260701 launched with default internal options
+supported_target_versions: 12.2,18,19,21,23,26
+build.type:production
+build.version:26.4.260701
+
+--- Clone stage ---
+upg> Copying remote database 'ORCLCDB' as 'PDB1' for job 100
+
++----+-------+--------+---------+-------+------------+-------+---------------------------+
+|Job#|DB_NAME|   STAGE|OPERATION| STATUS|  START_TIME|UPDATED|                    MESSAGE|
++----+-------+--------+---------+-------+------------+-------+---------------------------+
+| 100|ORCLCDB|CLONEPDB|EXECUTING|RUNNING|Jan-19 03:14| 3s ago|Creating pluggable database|
++----+-------+--------+---------+-------+------------+-------+---------------------------+
+
+Remote database 'ORCLCDB' created as PDB 'PDB1' for job 100
+
++----+-------+----------+---------+-------+------------+-------+---------------------------+
+|Job#|DB_NAME|     STAGE|OPERATION| STATUS|  START_TIME|UPDATED|                    MESSAGE|
++----+-------+----------+---------+-------+------------+-------+---------------------------+
+| 100|ORCLCDB|REFRESHPDB|EXECUTING|RUNNING|Jan-19 03:14| 0s ago|Starts in 6,035,140 minutes|
++----+-------+----------+---------+-------+------------+-------+---------------------------+
+
+  ^ "Starts in 6,035,140 minutes" = the parked start_time of 19/01/2038.
+    Released manually:
+
+upg> proceed -job 100
+New start time for job 100 is scheduled 0 minute(s) from now, at 30/07/2026 02:08:22
+
+--- Stage timing ---
+        SETUP            <1 min
+        PREUPGRADE       <1 min
+        DRAIN            <1 min
+        CLONEPDB         10 min
+        REFRESHPDB       34 min
+        DISPATCH         <1 min
+        DISPATCH         <1 min
+        DBUPGRADE        30 min
+        NONCDBTOPDB      <1 min
+        Total Job Time   94 min
+
+--- FAILURE at NONCDBTOPDB, then recovery ---
++----+-------+-----------+---------+------+----------+-------+--------+
+|Job#|DB_NAME|      STAGE|OPERATION|STATUS|START_TIME|UPDATED| MESSAGE|
++----+-------+-----------+---------+------+----------+-------+--------+
+| 100|ORCLCDB|NONCDBTOPDB|  STOPPED| ERROR|  02:08:22|       |UPG-3009|
++----+-------+-----------+---------+------+----------+-------+--------+
+
+upg> resume -job 100
+Resuming job: [100][ORCLCDB]
+
++----+-------+-----------+---------+-------+----------+-------+------------------+
+|Job#|DB_NAME|      STAGE|OPERATION| STATUS|START_TIME|UPDATED|           MESSAGE|
++----+-------+-----------+---------+-------+----------+-------+------------------+
+| 100|ORCLCDB|NONCDBTOPDB|EXECUTING|RUNNING|  02:08:22|14s ago|noncdb_to_pdb - 0%|
++----+-------+-----------+---------+-------+----------+-------+------------------+
+
++----+-------+----------+---------+-------+----------+-------+----------------+
+|Job#|DB_NAME|     STAGE|OPERATION| STATUS|START_TIME|UPDATED|         MESSAGE|
++----+-------+----------+---------+-------+----------+-------+----------------+
+| 100|ORCLCDB|POSTFIXUPS|EXECUTING|RUNNING|  02:08:22|23s ago|Executing fixups|
++----+-------+----------+---------+-------+----------+-------+----------------+
+
+Job 100 completed
+------------------- Final Summary --------------------
+Number of databases            [ 1 ]
+
+Jobs finished                  [1]
+Jobs failed                    [0]
+Jobs restored                  [0]
+Jobs pending                   [0]
+
+--- User log around the recovery ---
+INFO  94%Upgraded PDB1
+INFO  SUCCESSFULLY UPGRADED [ORCLCDB-PDB1]
+INFO  End Upgrade on Database [ORCLCDB-PDB1]
+ERROR Shutdown of database ORCLCDB failed:
+INFO  PDB1 has been successfully upgraded skipping the resume
+INFO  SUCCESSFULLY UPGRADED [ORCLCDB]
+INFO  orclcdb Return status is SUCCESS
+INFO  noncdb_to_pdb.sql was already successfully executed

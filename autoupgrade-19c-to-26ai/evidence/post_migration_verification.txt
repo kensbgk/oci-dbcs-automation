@@ -1,0 +1,82 @@
+Post-migration verification, actual output. Sanitized.
+======================================================
+
+SQL> SELECT name, open_mode, restricted FROM v$pdbs;
+
+NAME        OPEN_MODE     RESTRICTED
+___________ _____________ _____________
+PDB$SEED    READ ONLY     NO
+PDB01       READ WRITE    NO
+PDB1        READ WRITE    NO
+3 rows selected.
+
+SQL> SELECT name, cause, type, status FROM pdb_plug_in_violations
+     WHERE type='ERROR' AND status <> 'RESOLVED';
+0 rows selected.                                    <-- clean plug-in
+
+SQL> ALTER SESSION SET CONTAINER=PDB1;
+Session altered.
+
+SQL> SELECT version_full FROM v$instance;
+VERSION_FULL
+_______________
+23.26.3.0.0
+
+SQL> SELECT comp_id, version, status FROM dba_registry ORDER BY 1;
+COMP_ID    VERSION       STATUS
+__________ _____________ _____________
+CATALOG    23.0.0.0.0    VALID
+CATJAVA    23.0.0.0.0    VALID
+CATPROC    23.0.0.0.0    VALID
+CONTEXT    23.0.0.0.0    VALID
+DV         23.0.0.0.0    VALID
+JAVAVM     23.0.0.0.0    VALID
+OLS        23.0.0.0.0    VALID
+OWM        23.0.0.0.0    VALID
+RAC        23.0.0.0.0    OPTION OFF     <-- expected, single instance
+SDO        23.0.0.0.0    VALID
+XDB        23.0.0.0.0    VALID
+XML        23.0.0.0.0    VALID
+12 rows selected.
+
+  Note: no AMD / APS / XOQ. The OLAP removal on the source is why this
+  migration plugged in successfully.
+
+SQL> SELECT COUNT(*) invalids FROM dba_objects WHERE status='INVALID';
+   INVALIDS
+___________
+          0
+
+SQL> SELECT owner, COUNT(*) FROM dba_objects GROUP BY owner ORDER BY 2 DESC;
+OWNER                        COUNT(*)
+_________________________ ___________
+SYS                             51357
+PUBLIC                          13537
+MDSYS                            4682
+XDB                              1021
+CTXSYS                            476
+WMSYS                             429
+DVSYS                             417
+GSMADMIN_INTERNAL                 321
+LBACSYS                           239
+SYSTEM                             89
+AUDSYS                             59
+VECSYS                             46          <-- 26ai vector datatype support
+DBSNMP                             29
+DVF                                22
+OJVMSYS                            19
+REMOTE_SCHEDULER_AGENT             13
+OUTLN                              10
+DBSFWUSER                           8
+APPQOSSYS                           6
+GGSHAREDCAP                         2
+20 rows selected.
+
+--- TDE: master key created on the plugged-in PDB ---
+ALTER SESSION SET CONTAINER=PDB1;
+ADMINISTER KEY MANAGEMENT SET KEY FORCE KEYSTORE
+  IDENTIFIED BY "<keystore-password>" WITH BACKUP;
+
+--- Application service ---
+$ srvctl add service -db <db_unique_name> -pdb PDB1 -service pdb1app -role PRIMARY
+$ srvctl start service -db <db_unique_name> -s pdb1app
